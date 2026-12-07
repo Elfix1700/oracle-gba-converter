@@ -1,0 +1,13 @@
+diff --git a/src/sram.c b/src/sram.c
+index ce0517e..13897f4 100644
+--- a/src/sram.c
++++ b/src/sram.c
+@@ -1937,6 +1937,8 @@ void readconfig() {
+ 		rtc = (rtc & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 2);	//GBA clock switched off (rtc.c rtc_present)
+ 		g_satoru_border = (g_satoru_border & 2) | ((cfg->reserved4[5 + RTC_SLOTS_SIZE] >> 2) & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 0x78);	//and the menu design (ui.c design_colours: one it does not have is 0)
+ 		sram_owner=cfg->sram_checksum;
++	} else {
++		stretchmode = 1;		//first start: fill the GBA screen (240x160); L+Left still cycles
+ 	}
+ }
+ /*

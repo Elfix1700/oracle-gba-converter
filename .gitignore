@@ -1,0 +1,23 @@
+# ROM e salvataggi: non devono mai entrare nel repository
+*.gbc
+*.gba
+*.sav
+*.srm
+*.state
+
+# Build e output locali
+build/
+dist/
+out/
+satoru.elf
+satoru60.elf
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Sistema
+.DS_Store
+Thumbs.db
