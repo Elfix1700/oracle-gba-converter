@@ -253,26 +253,6 @@ pixel-perfect. Dettagli in [`docs/COME-FUNZIONA.md`](docs/COME-FUNZIONA.md) e
 | Il salvataggio non persiste | imposta SRAM 32 KiB sulla flashcart e aspetta prima di spegnere |
 | La flashcart non avvia il file | deve essere in modalità **GBA**, non GBC |
 
-## Pubblicare il repository su GitHub
-
-La descrizione del repository, i topics, il titolo e le note della release
-`v1.0.0` sono già scritti nel progetto: `publish-github.sh` non fa domande.
-L'unica cosa che può chiederti è il **login GitHub**, e solo se `gh` non è
-già autenticato.
-
-```bash
-# Prova a vuoto: non fa login, commit, push né release
-./publish-github.sh --dry-run
-
-# Pubblicazione automatica: repo, push, descrizione, topics, release e asset
-./publish-github.sh
-```
-
-Lo script crea un repository **pubblico** per default, allega `satoru.gba`
-alla release e si ferma se trova ROM `.gbc`, salvataggi o `.gba` combinati
-nella cartella. Non pubblica mai le ROM. Se non vuoi il binario nella release,
-usa `--no-satoru`; per un repository privato, `--private`.
-
 ## Licenza e crediti
 
 Gli script e la documentazione di questo repository sono distribuiti secondo
