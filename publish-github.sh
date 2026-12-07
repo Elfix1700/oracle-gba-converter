@@ -289,7 +289,10 @@ if [ -n "$SAT_ASSET" ]; then
 fi
 
 printf '\nPubblicato:\n'
-gh repo view "$OWNER/$REPO_NAME" --json url --jq '  repository: \(.url)'
-gh release view "$TAG" --repo "$OWNER/$REPO_NAME" --json url,assets \
-    --jq '  release:    \(.url)
-  allegati:   \(if (.assets | length) > 0 then (.assets | map(.name) | join(", ")) else "nessuno" end)'
+REPO_URL="$(gh repo view "$OWNER/$REPO_NAME" --json url --jq .url)"
+RELEASE_URL="$(gh release view "$TAG" --repo "$OWNER/$REPO_NAME" --json url --jq .url)"
+ASSET_NAMES="$(gh release view "$TAG" --repo "$OWNER/$REPO_NAME" --json assets \
+    --jq '.assets | map(.name) | join(", ")')"
+printf '  repository: %s\n' "$REPO_URL"
+printf '  release:    %s\n' "$RELEASE_URL"
+printf '  allegati:   %s\n' "${ASSET_NAMES:-nessuno}"
