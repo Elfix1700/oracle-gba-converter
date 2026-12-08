@@ -446,42 +446,15 @@ def manual_rom(game: str) -> GbcInfo:
         return info
 
 
-def pick_rom(game: str, args: argparse.Namespace) -> GbcInfo:
-    if args.rom:
-        path = args.rom.expanduser().resolve()
-        if not path.is_file():
-            raise SystemExit(red(f"ERRORE: ROM non trovata: {path}"))
-        info = inspect_gbc(path)
-        if info is None:
-            raise SystemExit(red(
-                "ERRORE: il file non e' una ROM Game Boy Color valida "
-                "(logo/header assente)."
-            ))
-        if info.game != game:
-            raise SystemExit(red(
-                f"ERRORE: il file e' {GAMES[info.game]['name']}, "
-                f"non {GAMES[game]['name']}."
-            ))
-        return info
-
-    candidates, directories = find_candidates(game, [Path(p) for p in args.rom_dir])
+def pick_rom(game: str) -> GbcInfo:
+    candidates, directories = find_candidates(game, [])
 
     if not candidates:
         print(yellow("Nessuna ROM trovata automaticamente."))
         print("Cartelle cercate:")
         for directory in directories:
             print(f"  - {directory}")
-        if args.yes:
-            raise SystemExit(red(
-                "ERRORE: nessuna ROM trovata e --yes non permette di sceglierla "
-                "a mano. Usa --rom PERCORSO."
-            ))
         return manual_rom(game)
-
-    if args.yes:
-        chosen = candidates[0]
-        print(green(f"Scelta automatica: {chosen.path}"))
-        return chosen
 
     while True:
         print()
@@ -513,16 +486,7 @@ def pick_rom(game: str, args: argparse.Namespace) -> GbcInfo:
 # Satoru
 # --------------------------------------------------------------------------
 
-def satoru_candidates(explicit: Optional[Path]) -> Iterable[Path]:
-    if explicit:
-        yield explicit.expanduser()
-        return
-
-    env = os.environ.get("SATORU_GBA")
-    if env:
-        yield Path(env).expanduser()
-        return
-
+def satoru_candidates() -> Iterable[Path]:
     bases = [Path.cwd(), Path(__file__).resolve().parent]
     seen = set()
     for base in bases:
@@ -574,20 +538,12 @@ def check_satoru(path: Path) -> Tuple[Optional[bytes], Optional[str]]:
     return data, None
 
 
-def find_satoru(args: argparse.Namespace) -> Tuple[Path, bytes, str]:
-    explicit = args.satoru
-    env_set = bool(os.environ.get("SATORU_GBA"))
-    tried = []
-
-    for candidate in satoru_candidates(explicit):
+def find_satoru() -> Tuple[Path, bytes, str]:
+    for candidate in satoru_candidates():
         if not candidate.is_file():
-            tried.append(candidate)
             continue
         data, error = check_satoru(candidate)
         if error:
-            if explicit or env_set:
-                raise SystemExit(red(f"ERRORE: {candidate}: {error}"))
-            tried.append(candidate)
             continue
         sha = hashlib.sha256(data).hexdigest()
         note = KNOWN_SATORU.get(sha, "build non riconosciuta")
@@ -596,12 +552,6 @@ def find_satoru(args: argparse.Namespace) -> Tuple[Path, bytes, str]:
         print(f"  {format_size(len(data))} byte, SHA-256 {sha}")
         print(f"  {note}")
         return candidate, data, note
-
-    if explicit or env_set:
-        raise SystemExit(red(
-            "ERRORE: satoru.gba non trovato o non valido. "
-            "Usa --satoru PERCORSO oppure esegui ./build-satoru.sh."
-        ))
 
     print()
     print(yellow("satoru.gba non trovato."))
@@ -615,11 +565,6 @@ def find_satoru(args: argparse.Namespace) -> Tuple[Path, bytes, str]:
         if raw.lower() in {"q", "quit", "esci"}:
             raise SystemExit(1)
         if raw == "1":
-            if args.yes:
-                raise SystemExit(red(
-                    "ERRORE: --yes non compila automaticamente Satoru. "
-                    "Esegui ./build-satoru.sh e riprova."
-                ))
             if not build_script.is_file():
                 print(red(f"Non trovo {build_script}."))
                 continue
@@ -668,33 +613,19 @@ def default_output(rom: GbcInfo) -> Path:
     return Path.cwd() / "out" / (rom.path.stem + ".gba")
 
 
-def pick_output(rom: GbcInfo, args: argparse.Namespace) -> Path:
-    if args.out:
-        out = args.out.expanduser()
+def pick_output(rom: GbcInfo) -> Path:
+    out = default_output(rom)
+    raw = read_input(f"\nFile di output [{out}]: ").strip()
+    if raw:
+        out = Path(raw).expanduser()
         if not out.is_absolute():
             out = Path.cwd() / out
         if out.exists() and out.is_dir():
             out = out / (rom.path.stem + ".gba")
-        elif str(args.out).endswith(("/", os.sep)):
+        elif str(raw).endswith(("/", os.sep)):
             out = out / (rom.path.stem + ".gba")
         elif out.suffix == "":
             out = out.with_suffix(".gba")
-        elif out.suffix.lower() != ".gba":
-            raise SystemExit(red("ERRORE: il file di output deve finire in .gba."))
-    else:
-        out = default_output(rom)
-        if not args.yes:
-            raw = read_input(f"\nFile di output [{out}]: ").strip()
-            if raw:
-                out = Path(raw).expanduser()
-                if not out.is_absolute():
-                    out = Path.cwd() / out
-                if out.exists() and out.is_dir():
-                    out = out / (rom.path.stem + ".gba")
-                elif str(raw).endswith(("/", os.sep)):
-                    out = out / (rom.path.stem + ".gba")
-                elif out.suffix == "":
-                    out = out.with_suffix(".gba")
 
     out = out.resolve()
     if out.suffix.lower() != ".gba":
@@ -703,13 +634,8 @@ def pick_output(rom: GbcInfo, args: argparse.Namespace) -> Path:
         raise SystemExit(red("ERRORE: input e output coincidono."))
 
     if out.exists():
-        if not args.force:
-            if args.yes or not sys.stdin.isatty():
-                raise SystemExit(red(
-                    f"ERRORE: {out} esiste gia'. Usa --force per sovrascrivere."
-                ))
-            if not ask_yes_no(f"{out} esiste gia'. Sovrascrivere?", default=False):
-                raise SystemExit(1)
+        if not ask_yes_no(f"{out} esiste gia'. Sovrascrivere?", default=False):
+            raise SystemExit(1)
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
@@ -794,32 +720,16 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         prog="oracle-gba.py",
         description=(
             "Converte Oracle of Ages / Oracle of Seasons da .gbc a .gba "
-            "con l'emulatore Satoru incorporato."
+            "con l'emulatore Satoru incorporato, in modalita' guidata."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Esempi:\n"
             "  ./oracle-gba.py\n"
-            "  ./oracle-gba.py --game ages\n"
-            "  ./oracle-gba.py --game seasons --rom 'Oracle of Seasons (USA).gbc'\n"
-            "  ./oracle-gba.py --game ages --rom gioco.gbc --out out/ages.gba --force\n"
-            "  ./oracle-gba.py --game ages --satoru logs/satoru60.gba\n"
+            "  ./oracle-gba.py --no-color\n"
+            "  ./oracle-gba.py --version\n"
         ),
     )
-    parser.add_argument("--game", choices=("ages", "seasons"),
-                        help="gioco da convertire (se manca, viene chiesto)")
-    parser.add_argument("--rom", type=Path,
-                        help="ROM .gbc da usare (salta la ricerca automatica)")
-    parser.add_argument("--out", type=Path,
-                        help="file .gba di output (default: out/<nome>.gba)")
-    parser.add_argument("--satoru", type=Path,
-                        help="binario satoru.gba (default: ricerca automatica)")
-    parser.add_argument("--rom-dir", action="append", default=[], metavar="DIR",
-                        help="cartella extra dove cercare le ROM (ripetibile)")
-    parser.add_argument("--force", action="store_true",
-                        help="sovrascrive il file di output se esiste")
-    parser.add_argument("--yes", action="store_true",
-                        help="usa i default senza chiedere (per script)")
     parser.add_argument("--no-color", action="store_true",
                         help="disabilita i colori")
     parser.add_argument("--version", action="version",
@@ -835,28 +745,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     banner()
 
-    if args.rom:
-        rom_path = args.rom.expanduser().resolve()
-        if not rom_path.is_file():
-            print(red(f"ERRORE: ROM non trovata: {rom_path}"), file=sys.stderr)
-            return 1
-        info = inspect_gbc(rom_path)
-        if info is None:
-            print(red(
-                "ERRORE: la ROM indicata non ha un header Game Boy valido."
-            ), file=sys.stderr)
-            return 1
-        if args.game and info.game != args.game:
-            print(red(
-                f"ERRORE: la ROM e' {GAMES[info.game]['name']}, "
-                f"non {GAMES[args.game]['name']}."
-            ), file=sys.stderr)
-            return 1
-        game = args.game or info.game
-    else:
-        game = args.game or choose_game()
-
-    rom = pick_rom(game, args)
+    game = choose_game()
+    rom = pick_rom(game)
     try:
         data = rom.path.read_bytes()
     except OSError as exc:
@@ -877,8 +767,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(red("  - " + error))
         return 1
 
-    satoru_path, satoru_data, satoru_note = find_satoru(args)
-    out_path = pick_output(rom, args)
+    satoru_path, satoru_data, satoru_note = find_satoru()
+    out_path = pick_output(rom)
     if out_path == satoru_path.resolve():
         print(red("ERRORE: l'output non puo' sovrascrivere satoru.gba."),
               file=sys.stderr)

@@ -5,8 +5,8 @@ Convertitore CLI che trasforma le ROM Game Boy Color di **Oracle of Ages** e
 l'emulatore **Satoru** incorporato.
 
 Non è un rename: il file prodotto ha un header GBA valido, contiene Satoru e
-la ROM `.gbc` scelta appesa byte per byte. Con la build inclusa parte in
-**Full 240×160**.
+la ROM `.gbc` scelta appesa byte per byte. Con la build compilata da
+`build-satoru.sh` parte in **Full 240×160**.
 
 > **Nessuna ROM è inclusa in questo repository.** Il convertitore non scarica
 > giochi: usa soltanto il file `.gbc` che selezioni tu. Possiedi legalmente le
@@ -33,7 +33,7 @@ Non affiliata a NEOWIZ / WONDER POTION. / Not affiliated with NEOWIZ / WONDER PO
   header, titolo interno, MBC5+RAM+batteria, dimensione 2 MiB.
 - Unisce `satoru.gba` + ROM e verifica il risultato: header GBA, logo,
   checksum, ROM incorporata identica all'originale.
-- Non sovrascrive nulla senza conferma (`--force` per gli script).
+- Non sovrascrive nulla senza conferma: tutte le scelte passano dai prompt.
 
 ## Giochi e regioni
 
@@ -56,16 +56,17 @@ I dump europei verificati sono:
 ## Requisiti
 
 - **Python 3.8+** (solo libreria standard, nessun `pip install`).
-- Un binario **`satoru.gba`**:
-  - compilato con `./build-satoru.sh` (consigliato: applica il default Full
-    240×160), oppure
-  - scaricato dagli asset della release (se presente), oppure
-  - fornito con `--satoru PERCORSO` (va bene anche una build con 60 fps).
+- Un binario **`satoru.gba`**: compilato con `./build-satoru.sh` (consigliato:
+  applica il default Full 240×160) oppure indicato quando il convertitore lo
+  chiede. La release non include l'emulatore.
 - Per compilare Satoru: `git`, `make`, **devkitPro/devkitARM**. Su Arch Linux
   `devkitpro-pacman`; su Windows usare la shell MSYS2 di devkitPro.
 
 Il convertitore funziona su Linux e macOS. Su Windows `oracle-gba.py` funziona
 con Python, ma `build-satoru.sh` richiede WSL/Git Bash e devkitPro.
+
+La release allega lo script `oracle-gba.py`; non contiene emulatori né ROM.
+Per provare il `.gba` senza hardware, consigliamo **mGBA**.
 
 ## Installazione
 
@@ -77,7 +78,6 @@ cd oracle-gba-converter
 ./build-satoru.sh
 
 # Opzione B: metti qui un satoru.gba già compilato
-#   (dalla release oppure da una tua build)
 ```
 
 Se `satoru.gba` non c'è, il convertitore propone di compilarlo o di indicarne
@@ -88,6 +88,9 @@ il percorso.
 ```bash
 python3 oracle-gba.py
 ```
+
+Tutte le scelte sono guidate: gioco, ROM, Satoru (se non lo trova), file di
+output e conferma di sovrascrittura. Non ci sono opzioni per saltare i prompt.
 
 Esempio di sessione:
 
@@ -130,42 +133,6 @@ FATTO.
 Il file di output predefinito è `out/<nome originale>.gba`. Per le ROM
 europee il nome resta quello No-Intro, con estensione `.gba`.
 
-## Uso non interattivo
-
-```bash
-# Dump europeo di Ages
-python3 oracle-gba.py \
-  --game ages \
-  --rom "Legend of Zelda, The - Oracle of Ages (Europe) (En,Fr,De,Es,It).gbc" \
-  --out "out/Oracle of Ages (Europe).gba"
-
-# Stesso comando senza conferme (per script)
-python3 oracle-gba.py --game seasons --rom gioco.gbc --yes
-
-# Usare una build Satoru con 60 fps di default
-python3 oracle-gba.py --game ages --rom gioco.gbc --satoru satoru60.gba
-
-# Cercare le ROM anche in un'altra cartella
-python3 oracle-gba.py --game seasons --rom-dir /media/usb/roms
-```
-
-Opzioni principali:
-
-| Opzione | Significato |
-|---|---|
-| `--game ages\|seasons` | gioco da convertire |
-| `--rom FILE` | ROM `.gbc` da usare |
-| `--out FILE` | file `.gba` di output |
-| `--satoru FILE` | binario Satoru da incorporare |
-| `--rom-dir DIR` | cartella extra di ricerca (ripetibile) |
-| `--force` | sovrascrive l'output esistente |
-| `--yes` | usa i default senza domande |
-| `--no-color` | disabilita i colori |
-| `--version` | mostra la versione |
-
-`--rom` e `--game` possono essere usati insieme; se manca `--game`, il gioco
-viene riconosciuto dal titolo interno della ROM.
-
 ## Cosa produce
 
 ```text
@@ -176,12 +143,13 @@ viene riconosciuto dal titolo interno della ROM.
 - Il file è un vero `.gba`, non un `.gbc` rinominato.
 - L'header GBA (logo Nintendo, byte fisso `0x96`, checksum) è valido.
 - La ROM GB inizia a un offset allineato a 4 byte e resta **byte-identica**.
-- Con il `satoru.gba` di questo progetto (191.912 byte) il risultato è
+- Con il `satoru.gba` prodotto da `build-satoru.sh` (191.912 byte) il risultato è
   2.289.064 byte e la ROM inizia a `0x2EDA8`.
 - Il game code GBA è `SATR`; su flashcart va assegnata **SRAM 32 KiB**.
 
-Satoru riconosce la ROM appesa e la esegue; il file può essere aperto in mGBA
-o copiato su una flashcart GBA (EverDrive GBA, EZ-Flash Omega, ecc.).
+Satoru riconosce la ROM appesa e la esegue. Per provarlo senza hardware,
+consigliamo **mGBA**; su GBA reale serve una flashcart in modalità GBA
+(EverDrive GBA, EZ-Flash Omega, ecc.), con **SRAM 32 KiB**.
 
 ## Schermo e comandi
 
@@ -200,8 +168,7 @@ non è pixel-perfect.
 Nel menu **Display** si possono cambiare `Screen` e `Full screen fps`
 (`Auto / 60 / 30 / 20 / 15`). Il default del progetto è `Auto`, che in Full
 disegna un frame ogni due: è il compromesso scelto per non rallentare il GBA.
-La variante a 60 fps è opzionale e costa più CPU. Il repository non include
-quella build: se ne hai una, passala con `--satoru`.
+La variante a 60 fps non è inclusa in questa release.
 
 ## Salvataggi
 
@@ -241,9 +208,11 @@ Verificato su **mGBA 0.10.5** con le ROM europee:
 - movimento e scrolling, nessun crash;
 - persistenza del file dopo chiusura/riapertura dell'emulatore.
 
+Funziona su **GBA reale** tramite flashcart in modalità GBA, con **SRAM 32 KiB**.
+Il test diretto su hardware fisico non è stato eseguito da questo progetto.
+
 Non verificato:
 
-- GBA fisico (serve una flashcart in modalità GBA);
 - salvataggio dal menu di pausa di Ages;
 - dump USA/Australia (supportati dal controllo, non provati);
 - costo CPU della variante 60 fps su hardware reale.
@@ -256,7 +225,7 @@ pixel-perfect. Dettagli in [`docs/COME-FUNZIONA.md`](docs/COME-FUNZIONA.md) e
 
 | Problema | Causa / soluzione |
 |---|---|
-| `satoru.gba non trovato` | esegui `./build-satoru.sh` o passa `--satoru PERCORSO` |
+| `satoru.gba non trovato` | esegui `./build-satoru.sh` o indica il percorso quando richiesto |
 | `la patch non si applica` | il sorgente in `build/Satoru` è modificato: elimina la cartella e riprova |
 | `ROM non valida` | il file non è 2 MiB, ha header copier, logo/checksum errati o è il gioco sbagliato |
 | L'immagine non riempie lo schermo | premi `L + Left` fino a `Full`, oppure usa la build con la patch |

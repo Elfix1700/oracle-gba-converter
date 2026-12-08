@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pubblica automaticamente questo repository su GitHub.
-# Descrizione, topics, note della release e allegato sono già definiti qui.
+# Descrizione, topics, note della release e asset sono già definiti qui.
 # L'unica interazione è il login GitHub, se gh non è già autenticato.
 set -euo pipefail
 
@@ -12,7 +12,6 @@ DESCRIPTION="Converti Oracle of Ages/Seasons .gbc (USA, Europa, Australia) in .g
 VERSION="1.0.0"
 VISIBILITY="public"
 DRY_RUN=0
-WITH_SATORU=1
 
 usage() {
     cat <<'EOF'
@@ -26,11 +25,11 @@ l'unica richiesta è il login GitHub.
   --version X.Y.Z  versione della release (default: 1.0.0)
   --private        crea il repository privato (default: pubblico)
   --public         crea il repository pubblico (default)
-  --no-satoru      non allega satoru.gba alla release (default: lo allega)
   -h, --help       questo aiuto
 
 Descrizione, topics e note della release sono già scritti nel progetto:
-non vengono chiesti.
+non vengono chiesti. La release allega solo oracle-gba.py: nessun emulatore
+e nessuna ROM.
 EOF
 }
 
@@ -41,13 +40,10 @@ die() { printf '\nERRORE: %s\n' "$*" >&2; exit 1; }
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY_RUN=1 ;;
-        --yes) : ;; # compatibilità: lo script è sempre automatico
         --repo) shift; [ $# -gt 0 ] || die "--repo richiede un nome"; REPO_NAME="$1" ;;
         --version) shift; [ $# -gt 0 ] || die "--version richiede un numero"; VERSION="${1#v}" ;;
         --private) VISIBILITY="private" ;;
         --public) VISIBILITY="public" ;;
-        --with-satoru) WITH_SATORU=1 ;;
-        --no-satoru) WITH_SATORU=0 ;;
         -h|--help) usage; exit 0 ;;
         *) die "opzione sconosciuta: $1 (usa --help)" ;;
     esac
@@ -96,43 +92,15 @@ fi
 if [ "${#bad_gba[@]}" -gt 0 ]; then
     printf '  ROM .gba combinate trovate:\n' >&2
     printf '    %s\n' "${bad_gba[@]}" >&2
-    die "nel repository può stare solo satoru.gba (emulatore), non ROM combinate."
+    die "nel repository può stare solo satoru.gba locale (ignorato da Git), non ROM combinate."
 fi
 echo "  Nessuna ROM o salvataggio nella cartella: OK."
 
 # --------------------------------------------------------------------------
-# Satoru per la release (allegato automatico)
+# Asset della release
 # --------------------------------------------------------------------------
-validate_satoru() {
-    local file="$1" size code
-    [ -f "$file" ] || return 1
-    size=$(wc -c < "$file" | tr -d ' ')
-    [ "$size" -ge 4096 ] && [ "$size" -lt 1048576 ] || return 1
-    code=$(dd if="$file" bs=1 skip=172 count=4 2>/dev/null || true)
-    [ "$code" = "SATR" ] || return 1
-    return 0
-}
-
-SAT_CANDIDATE=""
-for candidate in \
-    "$ROOT/satoru.gba" \
-    "$ROOT/../src/Satoru/satoru.gba" \
-    "$ROOT/src/Satoru/satoru.gba"
-do
-    if [ -f "$candidate" ]; then
-        SAT_CANDIDATE="$candidate"
-        break
-    fi
-done
-
-SAT_ASSET=""
-if [ "$WITH_SATORU" -eq 1 ]; then
-    [ -n "$SAT_CANDIDATE" ] \
-        || die "satoru.gba non trovato: esegui ./build-satoru.sh, oppure usa --no-satoru."
-    validate_satoru "$SAT_CANDIDATE" \
-        || die "satoru.gba non valido (forse una ROM combinata): non verrà allegato."
-    SAT_ASSET="$SAT_CANDIDATE"
-fi
+SCRIPT_ASSET="$ROOT/oracle-gba.py"
+[ -f "$SCRIPT_ASSET" ] || die "oracle-gba.py non trovato."
 
 # --------------------------------------------------------------------------
 # Riepilogo / dry-run
@@ -162,7 +130,7 @@ printf '  descrizione:  %s\n' "$DESCRIPTION"
 printf '  release:      %s\n' "$TAG"
 printf '  titolo:       %s\n' "$RELEASE_TITLE"
 printf '  note:         RELEASE_NOTES.md\n'
-printf '  allegato:     %s\n' "${SAT_ASSET:-nessuno (--no-satoru)}"
+printf '  allegato:     oracle-gba.py\n'
 printf '  cartella:     %s\n' "$ROOT"
 
 if [ "$DRY_RUN" -eq 1 ]; then
@@ -280,13 +248,16 @@ else
         --latest
 fi
 
-if [ -n "$SAT_ASSET" ]; then
-    info "Allego satoru.gba alla release"
-    mkdir -p "$ROOT/dist"
-    cp -f "$SAT_ASSET" "$ROOT/dist/satoru.gba"
-    gh release upload "$TAG" "$ROOT/dist/satoru.gba" \
-        --repo "$OWNER/$REPO_NAME" --clobber
+if gh release view "$TAG" --repo "$OWNER/$REPO_NAME" --json assets \
+    --jq '.assets[].name' | grep -qx 'satoru.gba'; then
+    info "Rimuovo satoru.gba dalla release"
+    gh release delete-asset "$TAG" satoru.gba \
+        --repo "$OWNER/$REPO_NAME" --yes
 fi
+
+info "Allego oracle-gba.py alla release"
+gh release upload "$TAG" "$SCRIPT_ASSET" \
+    --repo "$OWNER/$REPO_NAME" --clobber
 
 printf '\nPubblicato:\n'
 REPO_URL="$(gh repo view "$OWNER/$REPO_NAME" --json url --jq .url)"

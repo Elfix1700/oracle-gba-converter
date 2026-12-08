@@ -27,9 +27,9 @@ ha checksum `0xD8` valido e game code `SATR`.
 | Rifiuto di una ROM del gioco sbagliato | SÌ |
 | Rifiuto di un file non GBC | SÌ |
 | Rifiuto di un `satoru.gba` non valido | SÌ |
-| Uso di un Satoru alternativo con `--satoru` | SÌ (variante 60 fps) |
+| Solo modalità guidata (flag veloci rifiutati) | SÌ |
 | Output con nome originale `.gba` | SÌ |
-| Protezione da sovrascrittura senza `--force` | SÌ |
+| Protezione da sovrascrittura con conferma | SÌ |
 | Verifica header/ROM incorporata dopo la scrittura | SÌ |
 
 ## Test in mGBA (ROM europee)
@@ -52,20 +52,13 @@ Il file di test è rimasto nella SRAM dopo la riapertura di mGBA: la persistenza
 del salvataggio di gioco attraverso un power-cycle è verificata per entrambi i
 giochi europei.
 
-## Test della variante 60 fps
-
-La variante opzionale usa un binario Satoru separato (191.920 byte). In mGBA
-il menu Display mostra `Screen: Full` e `Full screen fps: 60` per entrambi i
-giochi. La fluidità effettiva e il costo CPU su GBA reale non sono stati
-misurati; la variante disegna ogni frame e può rallentare.
-
 ## Non testato
 
-- GBA fisico: serve una flashcart in modalità GBA (EverDrive GBA X5, EZ-Flash
-  Omega/DE, ecc.), non una flashcart formato GBC.
+- Test diretto su GBA fisico: il file è compatibile con hardware GBA reale
+  tramite flashcart in modalità GBA, ma il test su hardware non è stato
+  eseguito da questo progetto.
 - Dump USA/Australia: supportati dal controllo strutturale, non provati.
 - Salvataggio dal menu di pausa e power-cycle su hardware reale.
-- Costo CPU della variante 60 fps su hardware.
 
 ## Checklist per GBA reale
 
@@ -104,8 +97,7 @@ Salvataggio:
 Extra:
 
 - [ ] menu Satoru: Select+L;
-- [ ] quick save: R+Select; load: R+Start;
-- [ ] (opzionale) variante 60 fps: verificare fluidità e velocità.
+- [ ] quick save: R+Select; load: R+Start.
 
 ## Nota sulla licenza dei test
 

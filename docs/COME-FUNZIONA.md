@@ -69,6 +69,9 @@ La build non contiene ROM. Il commit è fissato per rendere la patch
 riproducibile: un aggiornamento di Satoru potrebbe spostare il contesto della
 funzione `readconfig()` e far fallire l'applicazione della patch.
 
+La release **non include** `satoru.gba`: il binario va compilato con
+`build-satoru.sh` oppure indicato al convertitore quando lo chiede.
+
 ## Controlli sulla ROM .gbc
 
 Il convertitore non si fida del nome del file:

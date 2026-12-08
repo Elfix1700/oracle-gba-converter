@@ -2,14 +2,17 @@
 
 **Data:** 7 dicembre 2026
 
-Prima release pubblica del convertitore CLI che trasforma le ROM Game Boy Color
+Prima release pubblica del convertitore che trasforma le ROM Game Boy Color
 di **Oracle of Ages** e **Oracle of Seasons** in veri ROM `.gba` per Game Boy
 Advance, con l'emulatore **Satoru** incorporato e il default **Full 240×160**.
 
 ## Cosa include
 
-- **Menu interattivo** in italiano: scelta del gioco, ricerca automatica delle
-  ROM `.gbc`, elenco con regione e CRC32, selezione manuale del file.
+- **Solo modalità guidata**: il menu chiede gioco, ROM `.gbc`, Satoru (se non
+  lo trova), file di output e conferma di sovrascrittura. Non ci sono flag per
+  saltare le scelte.
+- **Ricerca automatica delle ROM** `.gbc`, elenco con regione e CRC32 e
+  selezione manuale del file.
 - **Supporto a dump USA, Europa e Australia** (e in generale a qualsiasi dump
   con header Game Boy valido). Il gioco viene riconosciuto dal titolo interno,
   non solo dal nome del file.
@@ -21,10 +24,7 @@ Advance, con l'emulatore **Satoru** incorporato e il default **Full 240×160**.
 - **`build-satoru.sh`**: compila Satoru dal commit fissato
   `c17aeec74f6c517aca72331114ab7a4167627ada` e applica la patch che imposta
   **Full 240×160** alla prima accensione.
-- **`publish-github.sh`**: pubblicazione automatica del repository, con
-  descrizione, topics, release e `satoru.gba` già definiti. L'unica
-  interazione è il login GitHub. Non pubblica ROM.
-- Documentazione tecnica e checklist per il test su GBA reale.
+- Documentazione tecnica e checklist per mGBA e GBA reale.
 
 ## ROM europee verificate
 
@@ -46,14 +46,14 @@ provati singolarmente.
 - Persistenza del file di gioco dopo chiusura e riapertura di mGBA.
 - Controllo del rifiuto di una ROM del gioco sbagliato e di un `satoru.gba`
   non valido.
-- Variante 60 fps: il convertitore accetta un binario Satoru separato con
-  `--satoru`; il default resta Auto.
+- La modalità guidata è l'unica disponibile: i vecchi flag non interattivi
+  vengono rifiutati.
 
 ## Requisiti
 
 - Python 3.8+ per il convertitore.
 - Un `satoru.gba`: compilato con `./build-satoru.sh` (richiede devkitPro e
-  devkitARM) oppure fornito con `--satoru`.
+  devkitARM) oppure indicato quando il convertitore lo chiede.
 - Per il solo convertitore: nessuna dipendenza Python esterna.
 
 ## Installazione rapida
@@ -67,23 +67,29 @@ python3 oracle-gba.py
 
 ## Asset
 
+- La release include **`oracle-gba.py`**, lo script guidato scaricabile
+  direttamente.
 - Il codice sorgente è disponibile negli archivi automatici di GitHub.
-- La release include `satoru.gba`, l'emulatore compilato dalla patch del
-  progetto: **non contiene ROM**. La build di riferimento usata nei test
-  è di 191.912 byte, SHA-256
-  `08dc1c6e255c9a4504a9559508264867062e905f16d503b22abca8ff34964906`.
-  Se scarichi solo il sorgente, esegui `./build-satoru.sh` per produrlo.
-- Nessuna ROM di gioco è inclusa o scaricata.
+- **Nessun emulatore e nessuna ROM** sono allegati alla release. `satoru.gba`
+  va compilato con `./build-satoru.sh` oppure fornito quando richiesto.
+- Per provare il `.gba` senza hardware, consigliamo **mGBA**.
+
+## GBA reale
+
+Il file `.gba` è compatibile con **GBA reale** tramite flashcart in modalità
+GBA, con **SRAM 32 KiB**. Il test diretto su hardware fisico non è stato
+eseguito da questo progetto.
 
 ## Limiti noti
 
 - Il full screen è uno **stretch software** (160×144 → 240×160), non una
   conversione nativa: non è pixel-perfect.
 - Su GBA reale Satoru può essere più lento del GBC; il default `Auto` privilegia
-  la velocità. La variante 60 fps è opzionale.
+  la velocità.
 - Il salvataggio dal menu di pausa del gioco non è stato verificato durante il
   prologo di Ages; la persistenza del file è stata verificata in mGBA.
-- Test su hardware fisico non eseguito da questo progetto.
+- I dump USA/Australia non sono stati provati singolarmente.
+- La variante 60 fps non è inclusa.
 
 ## Licenza
 
